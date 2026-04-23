@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>会話ゲーム</title>
+  <style>
+    :root {
+      --ui-pink: rgba(255, 182, 210, 0.88);
+      --ui-pink-dark: rgba(219, 98, 150, 0.95);
+      --ui-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+      --text-dark: #3a2d35;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+      background: #f7dce9;
+      color: var(--text-dark);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .app {
+      width: min(1200px, 100%);
+      display: flex;
+      justify-content: center;
+    }
+
+    .game-wrap {
+      position: relative;
+      width: min(1100px, 100%);
+      aspect-ratio: 16 / 9;
+      min-height: 560px;
+      background: #fff;
+      border-radius: 28px;
+      overflow: hidden;
+      box-shadow: var(--ui-shadow);
+    }
+
+    .bg-layer {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      filter: brightness(0.98);
+    }
+
+    .bg-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(255,255,255,0.12), rgba(255,255,255,0.02));
+    }
+
+    .character-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+    }
+
+    .character {
+      position: absolute;
+      bottom: 120px;
+      max-height: 78%;
+      max-width: 55%;
+      object-fit: contain;
+      filter: drop-shadow(0 10px 30px rgba(0,0,0,0.28));
+      transition: all 0.35s ease;
+      opacity: 0;
+      transform: translateY(14px) scale(0.98);
+    }
+
+    .character.show {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .character.left { left: 4%; }
+    .character.center { left: 50%; transform: translateX(-50%); }
+    .character.right { right: 4%; }
+
+    .top-bar {
+      position: absolute;
+      top: 18px;
+      right: 18px;
+      z-index: 5;
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .top-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 10px 14px;
+      background: rgba(255,255,255,0.92);
+      color: #7d4362;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.12);
+    }
+
+    .name-box {
+      position: absolute;
+      left: 32px;
+      bottom: 150px;
+      min-width: 180px;
+      padding: 10px 18px;
+      border-radius: 14px 14px 0 0;
+      background: var(--ui-pink-dark);
+      color: white;
+      font-weight: 700;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.15);
+      z-index: 2;
+    }
+
+    .dialogue-box {
+      position: absolute;
+      left: 20px;
+      right: 20px;
+      bottom: 20px;
+      min-height: 130px;
+      padding: 28px 28px 52px;
+      border-radius: 22px;
+      background: var(--ui-pink);
+      border: 2px solid rgba(255,255,255,0.55);
+      box-shadow: 0 12px 25px rgba(0,0,0,0.16);
+      z-index: 1;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .dialogue-text {
+      line-height: 1.85;
+      font-size: 1.08rem;
+      white-space: pre-wrap;
+      min-height: 58px;
+    }
+
+    .hint {
+      position: absolute;
+      right: 22px;
+      bottom: 16px;
+      font-size: 0.88rem;
+      color: rgba(70, 40, 50, 0.8);
+    }
+
+    .choices {
+      position: absolute;
+      left: 50%;
+      bottom: 180px;
+      transform: translateX(-50%);
+      width: min(88%, 640px);
+      display: grid;
+      gap: 10px;
+      z-index: 3;
+    }
+
+    .choice-btn {
+      border: none;
+      border-radius: 16px;
+      padding: 14px 18px;
+      background: rgba(255,255,255,0.96);
+      color: var(--text-dark);
+      font-size: 1rem;
+      text-align: left;
+      cursor: pointer;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.14);
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .choice-btn:hover {
+      transform: translateY(-2px);
+      background: #fff7fb;
+    }
+
+    .toast {
+      position: absolute;
+      left: 50%;
+      top: 20px;
+      transform: translateX(-50%);
+      background: rgba(255,255,255,0.95);
+      color: #8a4768;
+      padding: 10px 16px;
+      border-radius: 999px;
+      z-index: 10;
+      box-shadow: 0 10px 20px rgba(0,0,0,0.12);
+      font-size: 0.92rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .toast.show { opacity: 1; }
+
+    @media (max-width: 980px) {
+      .game-wrap { min-height: auto; aspect-ratio: 16 / 10; }
+      .character { max-width: 62%; }
+      .top-bar { left: 18px; right: 18px; justify-content: flex-end; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="game-wrap">
+      <div id="bgLayer" class="bg-layer"></div>
+      <div class="bg-overlay"></div>
+      <div class="toast" id="toast"></div>
+
+      <div class="top-bar">
+        <button class="top-btn" id="reloadBtn">設定を再読み込み</button>
+        <button class="top-btn" id="restartBtn">最初から</button>
+      </div>
+
+      <div class="character-layer" id="characterLayer"></div>
+      <div class="choices" id="choices"></div>
+      <div class="name-box" id="nameBox">キャラクター</div>
+      <div class="dialogue-box" id="dialogueBox">
+        <div class="dialogue-text" id="dialogueText"></div>
+        <div class="hint">クリックで次へ</div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "visualNovelScenario";
+
+    const defaultScenario = {
+      assets: {
+        backgrounds: {
+          classroom: "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1400&q=80",
+          sunset: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1400&q=80"
+        },
+        characters: {
+          heroine: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=900&q=80",
+          friend: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=900&q=80"
+        }
+      },
+      start: "intro",
+      nodes: {
+        intro: {
+          speaker: "さくら",
+          text: "こんにちは！\nこの画面は会話専用です。",
+          background: "classroom",
+          character: { id: "heroine", position: "center" },
+          next: "askMood"
+        },
+        askMood: {
+          speaker: "さくら",
+          text: "編集は別のHTMLでできるようになったよ。\n今日はどんな気分？",
+          background: "classroom",
+          character: { id: "heroine", position: "center" },
+          choices: [
+            { text: "楽しく話したい", next: "fun1" },
+            { text: "悩みを聞いてほしい", next: "worry1" }
+          ]
+        },
+        fun1: {
+          speaker: "さくら",
+          text: "じゃあ、明るい話をしよう！",
+          background: "sunset",
+          character: { id: "heroine", position: "right" },
+          next: "endingHappy"
+        },
+        worry1: {
+          speaker: "さくら",
+          text: "そっか。ゆっくりで大丈夫。",
+          background: "classroom",
+          character: { id: "heroine", position: "center" },
+          next: "endingCalm"
+        },
+        endingHappy: {
+          speaker: "さくら",
+          text: "editor.html でシナリオを変えてみてね。",
+          background: "sunset",
+          character: { id: "heroine", position: "center" },
+          next: null
+        },
+        endingCalm: {
+          speaker: "さくら",
+          text: "設定を保存したあと、この画面で再読み込みすると反映されるよ。",
+          background: "classroom",
+          character: { id: "heroine", position: "center" },
+          next: null
+        }
+      }
+    };
+
+    const state = {
+      scenario: structuredClone(defaultScenario),
+      currentNodeId: null,
+      typingTimer: null,
+      isTyping: false,
+      fullText: ""
+    };
+
+    const bgLayer = document.getElementById("bgLayer");
+    const characterLayer = document.getElementById("characterLayer");
+    const choicesEl = document.getElementById("choices");
+    const nameBox = document.getElementById("nameBox");
+    const dialogueText = document.getElementById("dialogueText");
+    const dialogueBox = document.getElementById("dialogueBox");
+    const reloadBtn = document.getElementById("reloadBtn");
+    const restartBtn = document.getElementById("restartBtn");
+    const toast = document.getElementById("toast");
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add("show");
+      clearTimeout(showToast.timer);
+      showToast.timer = setTimeout(() => toast.classList.remove("show"), 1800);
+    }
+
+    function getAsset(type, key) {
+      return state.scenario.assets?.[type]?.[key] || "";
+    }
+
+    function clearTyping() {
+      if (state.typingTimer) {
+        clearInterval(state.typingTimer);
+        state.typingTimer = null;
+      }
+      state.isTyping = false;
+    }
+
+    function typeText(text) {
+      clearTyping();
+      state.fullText = text || "";
+      dialogueText.textContent = "";
+      let index = 0;
+      state.isTyping = true;
+
+      state.typingTimer = setInterval(() => {
+        if (index >= state.fullText.length) {
+          clearTyping();
+          dialogueText.textContent = state.fullText;
+          return;
+        }
+        dialogueText.textContent += state.fullText[index];
+        index += 1;
+      }, 22);
+    }
+
+    function renderCharacter(characterConfig) {
+      characterLayer.innerHTML = "";
+      if (!characterConfig?.id) return;
+
+      const src = getAsset("characters", characterConfig.id) || characterConfig.id;
+      if (!src) return;
+
+      const img = document.createElement("img");
+      img.src = src;
+      img.alt = characterConfig.id;
+      img.className = `character ${characterConfig.position || "center"}`;
+      img.onload = () => img.classList.add("show");
+      characterLayer.appendChild(img);
+    }
+
+    function renderChoices(node) {
+      choicesEl.innerHTML = "";
+      if (!node.choices?.length) return;
+
+      node.choices.forEach(choice => {
+        const button = document.createElement("button");
+        button.className = "choice-btn";
+        button.textContent = choice.text;
+        button.addEventListener("click", (event) => {
+          event.stopPropagation();
+          goToNode(choice.next);
+        });
+        choicesEl.appendChild(button);
+      });
+    }
+
+    function renderNode(nodeId) {
+      const node = state.scenario.nodes?.[nodeId];
+      if (!node) {
+        showToast(`ノード ${nodeId} がありません`);
+        return;
+      }
+
+      state.currentNodeId = nodeId;
+      nameBox.textContent = node.speaker || "";
+      const bgSrc = getAsset("backgrounds", node.background) || node.background || "";
+      bgLayer.style.backgroundImage = bgSrc ? `url("${bgSrc}")` : "linear-gradient(135deg, #ffe3ee, #f8d9ff)";
+      renderCharacter(node.character);
+      renderChoices(node);
+      typeText(node.text || "");
+    }
+
+    function goToNode(nodeId) {
+      if (!nodeId) {
+        choicesEl.innerHTML = "";
+        showToast("会話が終了しました");
+        return;
+      }
+      renderNode(nodeId);
+    }
+
+    function nextFromCurrent() {
+      const node = state.scenario.nodes?.[state.currentNodeId];
+      if (!node) return;
+
+      if (state.isTyping) {
+        clearTyping();
+        dialogueText.textContent = state.fullText;
+        return;
+      }
+
+      if (node.choices?.length) return;
+      goToNode(node.next);
+    }
+
+    function validateScenario(data) {
+      if (!data || typeof data !== "object") throw new Error("JSON全体がオブジェクトではありません");
+      if (!data.start) throw new Error("start が必要です");
+      if (!data.nodes || typeof data.nodes !== "object") throw new Error("nodes が必要です");
+      if (!data.nodes[data.start]) throw new Error(`start のノード ${data.start} がありません`);
+    }
+
+    function loadScenario() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) {
+          state.scenario = structuredClone(defaultScenario);
+          return false;
+        }
+        const parsed = JSON.parse(saved);
+        validateScenario(parsed);
+        state.scenario = parsed;
+        return true;
+      } catch (error) {
+        console.error(error);
+        state.scenario = structuredClone(defaultScenario);
+        return false;
+      }
+    }
+
+    reloadBtn.addEventListener("click", () => {
+      const loaded = loadScenario();
+      goToNode(state.scenario.start);
+      showToast(loaded ? "保存した設定を再読み込みしました" : "保存データがないので初期設定を使っています");
+    });
+
+    restartBtn.addEventListener("click", () => goToNode(state.scenario.start));
+    dialogueBox.addEventListener("click", nextFromCurrent);
+
+    window.addEventListener("storage", (event) => {
+      if (event.key === STORAGE_KEY) {
+        loadScenario();
+        goToNode(state.scenario.start);
+        showToast("editor.html の変更を反映しました");
+      }
+    });
+
+    loadScenario();
+    goToNode(state.scenario.start);
+  </script>
+</body>
+</html>

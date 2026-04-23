@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>会話ゲーム フォーム編集画面</title>
+  <style>
+    :root {
+      --bg: #fff6fb;
+      --panel: #ffffff;
+      --line: #efc7da;
+      --accent: #ff72ae;
+      --accent-soft: #ffd4e6;
+      --text: #4e3542;
+      --shadow: 0 12px 30px rgba(0,0,0,0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
+      background: linear-gradient(180deg, #ffe7f2, #fff8fc);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px;
+    }
+
+    .wrap {
+      width: min(1280px, 100%);
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    h1, h2, h3 {
+      margin: 0 0 10px;
+    }
+
+    p {
+      margin: 0;
+      line-height: 1.8;
+    }
+
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    .main {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-width: 0;
+    }
+
+    label {
+      display: block;
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid #e8bfd2;
+      border-radius: 14px;
+      padding: 10px 12px;
+      font: inherit;
+      background: #fffafc;
+      color: #4a3440;
+    }
+
+    textarea {
+      min-height: 120px;
+      resize: vertical;
+      line-height: 1.7;
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 12px;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    button {
+      border: none;
+      border-radius: 16px;
+      padding: 12px 16px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--accent);
+      color: white;
+      box-shadow: 0 8px 18px rgba(255,114,174,0.25);
+    }
+
+    button.secondary {
+      background: var(--accent-soft);
+      color: #843f63;
+      box-shadow: none;
+    }
+
+    button.small {
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+    }
+
+    .status {
+      min-height: 1.4em;
+      margin-top: 8px;
+      color: #7a5264;
+    }
+
+    .node-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 420px;
+      overflow: auto;
+      margin-top: 12px;
+      padding-right: 4px;
+    }
+
+    .node-item {
+      padding: 12px 14px;
+      border: 1px solid #f0d3e0;
+      border-radius: 16px;
+      background: #fffafc;
+      cursor: pointer;
+      transition: 0.15s ease;
+    }
+
+    .node-item:hover {
+      transform: translateY(-1px);
+    }
+
+    .node-item.active {
+      border-color: #ff8fbc;
+      background: #fff0f7;
+    }
+
+    .node-id {
+      font-weight: 700;
+      font-size: 0.96rem;
+    }
+
+    .node-meta {
+      font-size: 0.84rem;
+      color: #8c6676;
+      margin-top: 4px;
+      word-break: break-word;
+    }
+
+    .choice-card {
+      border: 1px solid #f0d3e0;
+      border-radius: 16px;
+      padding: 12px;
+      background: #fffafc;
+      margin-top: 10px;
+    }
+
+    .choice-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+
+    .json-box {
+      white-space: pre-wrap;
+      word-break: break-word;
+      background: #fff7fb;
+      border-radius: 18px;
+      padding: 14px;
+      border: 1px solid #f2d7e4;
+      overflow: auto;
+      max-height: 320px;
+      line-height: 1.6;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.92rem;
+    }
+
+    .helper {
+      font-size: 0.9rem;
+      color: #8c6676;
+      margin-top: 6px;
+      line-height: 1.7;
+    }
+
+    @media (max-width: 980px) {
+      .wrap {
+        grid-template-columns: 1fr;
+      }
+      .row, .row-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <aside class="sidebar">
+      <section class="card">
+        <h1>会話ゲーム編集</h1>
+        <p>コードを直接書かなくても、フォームで会話ノードを作れるようにしました。保存すると <strong>game.html</strong> に反映できます。</p>
+        <div class="button-row" style="margin-top:14px;">
+          <button id="saveAllBtn">全体を保存</button>
+          <button id="loadBtn" class="secondary">保存内容を読み込む</button>
+          <button id="resetBtn" class="secondary">初期状態に戻す</button>
+        </div>
+        <div class="status" id="status"></div>
+      </section>
+
+      <section class="card">
+        <h2>基本設定</h2>
+        <div style="margin-top:12px;">
+          <label for="startNode">開始ノードID</label>
+          <input id="startNode" type="text" placeholder="intro" />
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <div>
+            <label for="bgClassroom">背景 classroom</label>
+            <input id="bgClassroom" type="text" />
+          </div>
+          <div>
+            <label for="bgSunset">背景 sunset</label>
+            <input id="bgSunset" type="text" />
+          </div>
+        </div>
+        <div class="row" style="margin-top:12px;">
+          <div>
+            <label for="charHeroine">キャラ heroine</label>
+            <input id="charHeroine" type="text" />
+          </div>
+          <div>
+            <label for="charFriend">キャラ friend</label>
+            <input id="charFriend" type="text" />
+          </div>
+        </div>
+        <div class="helper">必要ならURLを自分の画像に変えて大丈夫です。</div>
+      </section>
+
+      <section class="card">
+        <div class="button-row">
+          <button id="newNodeBtn">新しい会話を追加</button>
+        </div>
+        <div class="node-list" id="nodeList"></div>
+      </section>
+    </aside>
+
+    <main class="main">
+      <section class="card">
+        <h2>会話ノード編集</h2>
+        <div class="row" style="margin-top:12px;">
+          <div>
+            <label for="nodeId">ノードID</label>
+            <input id="nodeId" type="text" placeholder="intro" />
+          </div>
+          <div>
+            <label for="speaker">話者</label>
+            <input id="speaker" type="text" placeholder="さくら / あなた / 空欄でモノローグ" />
+          </div>
+        </div>
+
+        <div class="row-3" style="margin-top:12px;">
+          <div>
+            <label for="background">背景</label>
+            <select id="background">
+              <option value="classroom">classroom</option>
+              <option value="sunset">sunset</option>
+            </select>
+          </div>
+          <div>
+            <label for="characterId">立ち絵</label>
+            <select id="characterId">
+              <option value="">なし</option>
+              <option value="heroine">heroine</option>
+              <option value="friend">friend</option>
+            </select>
+          </div>
+          <div>
+            <label for="position">位置</label>
+            <select id="position">
+              <option value="center">center</option>
+              <option value="left">left</option>
+              <option value="right">right</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <label for="text">本文</label>
+          <textarea id="text" placeholder="ここに会話文を書きます"></textarea>
+        </div>
+
+        <div class="row" style="margin-top:12px;">
+          <div>
+            <label for="nextType">進み方</label>
+            <select id="nextType">
+              <option value="next">次へ進む</option>
+              <option value="choices">選択肢を出す</option>
+              <option value="end">ここで終了</option>
+            </select>
+          </div>
+          <div id="nextFieldWrap">
+            <label for="nextNode">次のノードID</label>
+            <input id="nextNode" type="text" placeholder="askMood" />
+          </div>
+        </div>
+
+        <div id="choicesSection" style="display:none; margin-top:12px;">
+          <div class="button-row">
+            <button id="addChoiceBtn" type="button">選択肢を追加</button>
+          </div>
+          <div id="choicesList"></div>
+        </div>
+
+        <div class="button-row" style="margin-top:16px;">
+          <button id="saveNodeBtn">この会話を保存</button>
+          <button id="deleteNodeBtn" class="secondary" type="button">この会話を削除</button>
+          <button id="clearFormBtn" class="secondary" type="button">入力をクリア</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>保存されるJSONの確認</h2>
+        <div class="json-box" id="jsonPreview"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "visualNovelScenario";
+
+    const defaultScenario = {
+      assets: {
+        backgrounds: {
+          classroom: "https://images.unsplash.com/photo-1509062522246-3755977927d7?auto=format&fit=crop&w=1400&q=80",
+          sunset: "https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1400&q=80"
+        },
+        characters: {
+          heroine: "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=900&q=80",
+          friend: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=900&q=80"
+        }
+      },
+      start: "intro",
+      nodes: {
+        intro: {
+          speaker: "さくら",
+          text: "こんにちは！\nこの画面は会話専用です。",
+          background: "classroom",
+          character: { id: "heroine", position: "center" },
+          next: "askMood"
+        },
+        askMood: {
+          speaker: "さくら",
+          text: "今日はどんな気分？",
+          background: "classroom",
+          character: { id: "heroine", position: "center" },
+          choices: [
+            { text: "楽しく話したい", next: "fun1" },
+            { text: "悩みを聞いてほしい", next: "worry1" }
+          ]
+        },
+        fun1: {
+          speaker: "さくら",
+          text: "じゃあ、明るい話をしよう！",
+          background: "sunset",
+          character: { id: "heroine", position: "right" },
+          next: "endingHappy"
+        },
+        worry1: {
+          speaker: "さくら",
+          text: "そっか。ゆっくりで大丈夫。",
+          background: "classroom",
+          character: { id: "heroine", position: "center" },
+          next: "endingCalm"
+        },
+        endingHappy: {
+          speaker: "さくら",
+          text: "editor.html でシナリオを変えてみてね。",
+          background: "sunset",
+          character: { id: "heroine", position: "center" },
+          next: null
+        },
+        endingCalm: {
+          speaker: "さくら",
+          text: "設定を保存したあと、game.html で再読み込みすると反映されるよ。",
+          background: "classroom",
+          character: { id: "heroine", position: "center" },
+          next: null
+        }
+      }
+    };
+
+    const state = {
+      scenario: structuredClone(defaultScenario),
+      selectedNodeId: null
+    };
+
+    const statusEl = document.getElementById("status");
+    const startNodeEl = document.getElementById("startNode");
+    const bgClassroomEl = document.getElementById("bgClassroom");
+    const bgSunsetEl = document.getElementById("bgSunset");
+    const charHeroineEl = document.getElementById("charHeroine");
+    const charFriendEl = document.getElementById("charFriend");
+    const nodeListEl = document.getElementById("nodeList");
+    const nodeIdEl = document.getElementById("nodeId");
+    const speakerEl = document.getElementById("speaker");
+    const backgroundEl = document.getElementById("background");
+    const characterIdEl = document.getElementById("characterId");
+    const positionEl = document.getElementById("position");
+    const textEl = document.getElementById("text");
+    const nextTypeEl = document.getElementById("nextType");
+    const nextFieldWrapEl = document.getElementById("nextFieldWrap");
+    const nextNodeEl = document.getElementById("nextNode");
+    const choicesSectionEl = document.getElementById("choicesSection");
+    const choicesListEl = document.getElementById("choicesList");
+    const jsonPreviewEl = document.getElementById("jsonPreview");
+
+    function setStatus(message, isError = false) {
+      statusEl.textContent = message;
+      statusEl.style.color = isError ? "#c03060" : "#7a5264";
+    }
+
+    function validateScenario(data) {
+      if (!data || typeof data !== "object") throw new Error("JSON全体がオブジェクトではありません");
+      if (!data.start) throw new Error("開始ノードIDが必要です");
+      if (!data.nodes || typeof data.nodes !== "object") throw new Error("nodes が必要です");
+      if (!data.nodes[data.start]) throw new Error(`開始ノード ${data.start} がありません`);
+    }
+
+    function loadSavedScenario() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          validateScenario(parsed);
+          state.scenario = parsed;
+          setStatus("保存済みデータを読み込みました。");
+          return;
+        }
+      } catch (error) {
+        setStatus(`保存データの読み込みに失敗しました: ${error.message}`, true);
+      }
+      state.scenario = structuredClone(defaultScenario);
+      setStatus("初期データを表示しています。");
+    }
+
+    function updateBasicFields() {
+      startNodeEl.value = state.scenario.start || "";
+      bgClassroomEl.value = state.scenario.assets?.backgrounds?.classroom || "";
+      bgSunsetEl.value = state.scenario.assets?.backgrounds?.sunset || "";
+      charHeroineEl.value = state.scenario.assets?.characters?.heroine || "";
+      charFriendEl.value = state.scenario.assets?.characters?.friend || "";
+    }
+
+    function readBasicFields() {
+      state.scenario.start = startNodeEl.value.trim();
+      state.scenario.assets.backgrounds.classroom = bgClassroomEl.value.trim();
+      state.scenario.assets.backgrounds.sunset = bgSunsetEl.value.trim();
+      state.scenario.assets.characters.heroine = charHeroineEl.value.trim();
+      state.scenario.assets.characters.friend = charFriendEl.value.trim();
+    }
+
+    function renderNodeList() {
+      nodeListEl.innerHTML = "";
+      Object.keys(state.scenario.nodes).forEach((id) => {
+        const node = state.scenario.nodes[id];
+        const item = document.createElement("div");
+        item.className = `node-item ${state.selectedNodeId === id ? "active" : ""}`;
+        item.innerHTML = `
+          <div class="node-id">${id}</div>
+          <div class="node-meta">${node.speaker || "モノローグ"} / ${node.text ? node.text.slice(0, 28) : "本文なし"}</div>
+        `;
+        item.addEventListener("click", () => {
+          state.selectedNodeId = id;
+          fillFormFromNode(id);
+          renderNodeList();
+        });
+        nodeListEl.appendChild(item);
+      });
+    }
+
+    function createChoiceRow(choice = { text: "", next: "" }) {
+      const wrapper = document.createElement("div");
+      wrapper.className = "choice-card";
+      wrapper.innerHTML = `
+        <div class="choice-head">
+          <strong>選択肢</strong>
+          <button type="button" class="secondary small remove-choice-btn">削除</button>
+        </div>
+        <div class="row">
+          <div>
+            <label>表示テキスト</label>
+            <input type="text" class="choice-text" value="${escapeHtml(choice.text || "")}" placeholder="はい" />
+          </div>
+          <div>
+            <label>飛び先ノードID</label>
+            <input type="text" class="choice-next" value="${escapeHtml(choice.next || "")}" placeholder="nextScene" />
+          </div>
+        </div>
+      `;
+      wrapper.querySelector(".remove-choice-btn").addEventListener("click", () => wrapper.remove());
+      choicesListEl.appendChild(wrapper);
+    }
+
+    function fillFormFromNode(nodeId) {
+      const node = state.scenario.nodes[nodeId];
+      if (!node) return;
+      nodeIdEl.value = nodeId;
+      speakerEl.value = node.speaker || "";
+      backgroundEl.value = node.background || "classroom";
+      characterIdEl.value = node.character?.id || "";
+      positionEl.value = node.character?.position || "center";
+      textEl.value = node.text || "";
+      choicesListEl.innerHTML = "";
+
+      if (Array.isArray(node.choices) && node.choices.length) {
+        nextTypeEl.value = "choices";
+        choicesSectionEl.style.display = "block";
+        nextFieldWrapEl.style.display = "none";
+        node.choices.forEach(choice => createChoiceRow(choice));
+      } else if (node.next === null || node.next === undefined) {
+        nextTypeEl.value = "end";
+        choicesSectionEl.style.display = "none";
+        nextFieldWrapEl.style.display = "none";
+        nextNodeEl.value = "";
+      } else {
+        nextTypeEl.value = "next";
+        choicesSectionEl.style.display = "none";
+        nextFieldWrapEl.style.display = "block";
+        nextNodeEl.value = node.next || "";
+      }
+    }
+
+    function clearForm() {
+      state.selectedNodeId = null;
+      nodeIdEl.value = "";
+      speakerEl.value = "";
+      backgroundEl.value = "classroom";
+      characterIdEl.value = "";
+      positionEl.value = "center";
+      textEl.value = "";
+      nextTypeEl.value = "next";
+      nextFieldWrapEl.style.display = "block";
+      nextNodeEl.value = "";
+      choicesSectionEl.style.display = "none";
+      choicesListEl.innerHTML = "";
+      renderNodeList();
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function readChoices() {
+      return [...choicesListEl.querySelectorAll(".choice-card")].map(card => ({
+        text: card.querySelector(".choice-text").value.trim(),
+        next: card.querySelector(".choice-next").value.trim()
+      })).filter(choice => choice.text && choice.next);
+    }
+
+    function saveCurrentNode() {
+      readBasicFields();
+
+      const oldId = state.selectedNodeId;
+      const newId = nodeIdEl.value.trim();
+      if (!newId) {
+        setStatus("ノードIDを入れてください。", true);
+        return;
+      }
+
+      const node = {
+        speaker: speakerEl.value,
+        text: textEl.value,
+        background: backgroundEl.value || "classroom",
+        character: characterIdEl.value ? {
+          id: characterIdEl.value,
+          position: positionEl.value || "center"
+        } : {}
+      };
+
+      const nextType = nextTypeEl.value;
+      if (nextType === "next") {
+        const nextId = nextNodeEl.value.trim();
+        node.next = nextId || null;
+      } else if (nextType === "choices") {
+        const choices = readChoices();
+        if (!choices.length) {
+          setStatus("選択肢を1つ以上入れてください。", true);
+          return;
+        }
+        node.choices = choices;
+      } else {
+        node.next = null;
+      }
+
+      if (oldId && oldId !== newId) {
+        delete state.scenario.nodes[oldId];
+      }
+      state.scenario.nodes[newId] = node;
+      state.selectedNodeId = newId;
+      renderAll();
+      setStatus(`ノード ${newId} を保存しました。`);
+    }
+
+    function deleteCurrentNode() {
+      const id = state.selectedNodeId || nodeIdEl.value.trim();
+      if (!id || !state.scenario.nodes[id]) {
+        setStatus("削除するノードがありません。", true);
+        return;
+      }
+      delete state.scenario.nodes[id];
+      if (state.scenario.start === id) {
+        state.scenario.start = Object.keys(state.scenario.nodes)[0] || "";
+      }
+      clearForm();
+      renderAll();
+      setStatus(`ノード ${id} を削除しました。`);
+    }
+
+    function renderJsonPreview() {
+      jsonPreviewEl.textContent = JSON.stringify(state.scenario, null, 2);
+    }
+
+    function renderAll() {
+      updateBasicFields();
+      renderNodeList();
+      renderJsonPreview();
+    }
+
+    function saveAll() {
+  try {
+    if (nodeIdEl.value.trim()) {
+      saveCurrentNode();
+    }
+    readBasicFields();
+    validateScenario(state.scenario);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.scenario));
+    renderJsonPreview();
+    setStatus("保存しました。game.html 側で再読み込みすると反映されます。");
+  } catch (error) {
+    setStatus(`保存できませんでした: ${error.message}`, true);
+  }
+}
+
+    nextTypeEl.addEventListener("change", () => {
+      const type = nextTypeEl.value;
+      nextFieldWrapEl.style.display = type === "next" ? "block" : "none";
+      choicesSectionEl.style.display = type === "choices" ? "block" : "none";
+    });
+
+    document.getElementById("addChoiceBtn").addEventListener("click", () => createChoiceRow());
+    document.getElementById("saveNodeBtn").addEventListener("click", saveCurrentNode);
+    document.getElementById("deleteNodeBtn").addEventListener("click", deleteCurrentNode);
+    document.getElementById("clearFormBtn").addEventListener("click", clearForm);
+    document.getElementById("newNodeBtn").addEventListener("click", clearForm);
+    document.getElementById("saveAllBtn").addEventListener("click", saveAll);
+    document.getElementById("loadBtn").addEventListener("click", () => {
+      loadSavedScenario();
+      state.selectedNodeId = state.scenario.start;
+      renderAll();
+      fillFormFromNode(state.selectedNodeId);
+    });
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      state.scenario = structuredClone(defaultScenario);
+      state.selectedNodeId = state.scenario.start;
+      renderAll();
+      fillFormFromNode(state.selectedNodeId);
+      setStatus("初期状態に戻しました。必要なら全体を保存してください。");
+    });
+
+    loadSavedScenario();
+    state.selectedNodeId = state.scenario.start;
+    renderAll();
+    if (state.selectedNodeId) fillFormFromNode(state.selectedNodeId);
+  </script>
+</body>
+</html>
